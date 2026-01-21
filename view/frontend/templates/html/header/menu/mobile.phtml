@@ -1,0 +1,289 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HeroiconsOutline;
+use Hyva\Theme\ViewModel\Navigation;
+use Magento\Framework\View\Element\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+/** @var HeroiconsOutline $heroicons */
+$heroicons = $viewModels->require(HeroiconsOutline::class);
+
+/** @var Navigation $viewModelNavigation */
+$viewModelNavigation = $viewModels->require(Navigation::class, $block);
+
+$uniqueId = '_' . uniqid();
+
+// Order is important here: 1. build the menu data, 2. then set the cache tags from the view model identities
+$menuItems = $viewModelNavigation->getNavigation(4);
+$block->setData('cache_tags', $viewModelNavigation->getIdentities());
+?>
+
+<nav
+    x-data="initMenuMobile<?= $escaper->escapeHtml($uniqueId) ?>()"
+    @load.window="setActiveMenu($root)"
+    @keydown.window.escape="closeMenu()"
+    class="z-20 order-2 sm:order-1 lg:order-2 navigation lg:hidden w-12 h-12"
+    aria-label="<?= $escaper->escapeHtmlAttr(__('Site navigation')) ?>"
+    role="navigation"
+>
+    <button
+        x-ref="mobileMenuTrigger"
+        @click="openMenu()"
+        :class="{'overflow-x-hidden overflow-y-auto fixed top-0 left-0 w-full' : open}"
+        type="button"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Open menu')) ?>"
+        aria-haspopup="menu"
+        :aria-expanded="open"
+        :hidden="open"
+    >
+        <?= $heroicons->
+        menuHtml('p-3', 48, 48, [":class" => "{ 'hidden' : open, 'block': !open }", "aria-hidden" => "true"]) ?>
+    </button>
+
+    <div
+        x-show="open"
+        x-transition.opacity
+        class="fixed inset-0 bg-black/40 z-40"
+        @click="closeMenu()"
+        aria-hidden="true"
+        x-cloak
+    ></div>
+
+    <div
+        x-ref="mobileMenuNavLinks"
+        class="fixed left-0 top-0 bottom-0 h-full p-1 hidden flex-col bg-white
+           overflow-y-auto z-50 justify-start w-[85%] translate-x-[-98%]
+           transition duration-500 ease-in-out"
+        :class="{
+        'flex': open,
+        'hidden': !open,
+        'translate-x-0': !mobilePanelActiveId
+         }"
+        role="dialog"
+        aria-modal="true"
+    >
+        <div
+            class="absolute inset-0 bg-black/40 z-40"
+            x-show="mobilePanelActiveId"
+            @click="backToMainCategories()"
+            x-transition.opacity
+        ></div>
+
+        <div class="flex items-center justify-between px-4 py-3 pl-6">
+            <h3 class="text-lg font-medium">All Categories</h3>
+            <button @click="closeMenu()" aria-label="<?= $escaper->escapeHtmlAttr(__('Close menu')) ?>" class="p-2">
+                <?= $heroicons->xHtml('w-6 h-6', 20, 20, ["aria-hidden" => "true"]) ?>
+            </button>
+        </div>
+
+        <ul class="border-t flex flex-col gap-y-1 mt-2"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Site navigation links')) ?>">
+
+            <?php foreach ($menuItems as $index => $menuItem): ?>
+                <li data-child-id="<?= $escaper->escapeHtmLAttr($index) ?>-main" class="level-0 relative">
+                    <div
+                        class="flex items-center"
+                        :class="{'translate-x-0': true}"
+                    >
+                        <a
+                            class="flex items-center w-full px-6 py-4 pl-8 border-b cursor-pointer
+                            bg-white border-gray-400 level-0"
+                            href="<?= $escaper->escapeUrl($menuItem['url']) ?>"
+                            title="<?= $escaper->escapeHtmlAttr($menuItem['name']) ?>"
+                        >
+                            <?= $escaper->escapeHtml($menuItem['name']) ?>
+                        </a>
+
+                        <?php if (!empty($menuItem['childData'])): ?>
+                            <button
+                                @click="openSubcategory('<?= /* @noEscape */ $index ?>')"
+                                class="absolute right-0 flex items-center justify-center
+                                w-10 h-10 mr-2 cursor-pointer bg-white border-gray-400"
+                                aria-label="
+                                <?= $escaper->escapeHtmlAttr(__('Open %1 subcategories', $menuItem['name'])) ?>"
+                                aria-haspopup="true"
+                                :aria-expanded="mobilePanelActiveId === '<?= /* @noEscape */ (string) $index ?>'"
+                            >
+                                <div class="w-7 h-7 flex items-center justify-center">
+                                    <?= $heroicons->chevronRightHtml('w-4 h-4', 16, 16, ["aria-hidden" => "true"]) ?>
+                                </div>
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                </li>
+                <?php if (!empty($menuItem['childData'])): ?>
+                    <div
+                        data-child-id="<?= $escaper->escapeHtmlAttr($index) ?>"
+                        x-cloak
+                        class="fixed left-0 top-0 bottom-0 p-1 bg-white overflow-y-auto z-50 w-[85%]
+                         transition duration-500 ease-in-out"
+                        :class="mobilePanelActiveId === '<?= $escaper->escapeJs($index) ?>'
+                              ? 'translate-x-0'
+                              : '-translate-x-full'"
+                    >
+                        <div
+                            class="absolute inset-0 bg-black/40 z-40"
+                            x-show="mobileSubPanelActiveId"
+                            @click="backToSubCategories()"
+                            x-transition.opacity
+                        ></div>
+
+                        <ul class="flex flex-col gap-y-1 mt-2"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Site links')) ?>"
+                        >
+                            <div
+                                class="flex items-center w-full px-6 py-4 border-b cursor-pointer bg-white font-bold"
+                                title="<?= $escaper->escapeHtmlAttr($menuItem['name']) ?>"
+                            >
+                                <?= $escaper->escapeHtml($menuItem['name']) ?>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="flex items-center px-6 py-4 border-b
+                                cursor-pointer w-full justify-between"
+                                @click="backToMainCategories()"
+                            >
+                                <span>All Categories</span>
+                                <?= $heroicons->chevronLeftHtml('w-4 h-4', 16, 16, ["aria-hidden" => "true"]); ?>
+                            </button>
+
+                            <li>
+                                <a href="<?= $escaper->escapeUrl($menuItem['url']) ?>"
+                                   class="flex items-center w-full px-6 py-4
+                                   border-b bg-white border-gray-400">
+                                    <span class=""><?= $escaper->escapeHtml(__('View All')) ?></span>
+                                </a>
+                            </li>
+
+                            <?php foreach ($menuItem['childData'] as $subIndex => $subMenuItem): ?>
+                                <li data-child-id="<?= $escaper->escapeHtmLAttr($subIndex) ?>-main" class="level-0 relative">
+                                    <div
+                                        class="flex items-center"
+                                        :class="{'translate-x-0': true}"
+                                    >
+                                        <a href="<?= $escaper->escapeUrl($subMenuItem['url']) ?>"
+                                           class="flex items-center w-full px-6
+                                            py-4 border-b bg-white border-gray-400"
+                                        >
+                                           <span class="text-base text-gray-700">
+                                              <?= $escaper->escapeHtml($subMenuItem['name']) ?>
+                                           </span>
+                                        </a>
+                                        <?php if (!empty($subMenuItem['childData'])): ?>
+                                            <button
+                                                @click="openSubchildcategory('<?= $escaper->escapeJs($subIndex) ?>')"
+                                                class="absolute right-0 flex items-center justify-center
+                                                    w-10 h-10 mr-2 cursor-pointer bg-white border-gray-400"
+                                            >
+                                                <div class="w-7 h-7 flex items-center justify-center">
+                                                    <?= $heroicons->chevronRightHtml('w-4 h-4', 16, 16, ["aria-hidden" => "true"]) ?>
+                                                </div>
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
+                                </li>
+
+                                <?php if (!empty($subMenuItem['childData'])): ?>
+                                    <div
+                                        data-subchild-id="<?= $escaper->escapeHtmlAttr($subIndex) ?>"
+                                        x-cloak
+                                        class="fixed top-0 bottom-0 w-[82%] bg-white shadow-xl z-[60]
+                                          transition duration-500 ease-in-out"
+                                        :class="mobileSubPanelActiveId === '<?= $escaper->escapeJs($subIndex) ?>'
+                                                ? 'translate-x-0' : '-translate-x-full'"
+                                    >
+                                        <ul class="mt-2">
+                                            <div class="px-6 py-4 border-b font-bold bg-white">
+                                                <?= $escaper->escapeHtml($subMenuItem['name']) ?>
+                                            </div>
+                                            <button
+                                                class="flex items-center px-6 py-4 border-b w-full justify-between"
+                                                @click="backToSubCategories()"
+                                                title="<?= $escaper->escapeHtmlAttr($menuItem['name']) ?>"
+                                            >
+                                                <?= $escaper->escapeHtml($menuItem['name']) ?>
+                                                <?= $heroicons->chevronLeftHtml('w-4 h-4'); ?>
+                                            </button>
+                                            <?php foreach ($subMenuItem['childData'] as $subChild): ?>
+                                                <li>
+                                                    <a href="<?= $escaper->escapeUrl($subChild['url']) ?>"
+                                                       class="px-6 py-4 border-b border-gray-400 block bg-white text-slate-500">
+                                                        <?= $escaper->escapeUrl($subChild['name']) ?>
+                                                    </a>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</nav>
+
+<script>
+    'use strict';
+
+    const initMenuMobile<?= $escaper->escapeHtml($uniqueId) ?> = () => {
+        return {
+            mobilePanelActiveId: null,
+            mobileSubPanelActiveId: null,
+            open: false,
+
+            setActiveMenu(menuNode) {
+                Array.from(menuNode.querySelectorAll('a')).filter(link => {
+                    return link.href === window.location.href.split('?')[0];
+                }).map(item => {
+                    item.classList.add('underline');
+                    item.closest('li.level-0') &&
+                    item.closest('li.level-0').querySelector('a.level-0').classList.add('underline');
+                });
+            },
+            openMenu() {
+                this.open = true
+                document.body.classList.add('menu-push');
+                this.$nextTick(() => hyva.trapFocus(this.$refs['mobileMenuNavLinks']));
+                document.body.style.overflow = 'hidden';
+            },
+            closeMenu() {
+                document.body.classList.remove('menu-push');
+                document.body.style.overflow = '';
+                if (this.open) {
+                    this.$nextTick(() => this.$refs['mobileMenuTrigger'].focus() || hyva.releaseFocus());
+                }
+                this.open = false
+                this.mobilePanelActiveId = null
+                this.mobileSubPanelActiveId = null
+            },
+            openSubcategory(id) {
+                this.mobilePanelActiveId = id;
+                this.mobileSubPanelActiveId = null;
+            },
+            openSubchildcategory(id) {
+                this.mobileSubPanelActiveId = id;
+            },
+            backToSubCategories() {
+                this.mobileSubPanelActiveId = null;
+            },
+            backToMainCategories() {
+                this.mobilePanelActiveId = null;
+                this.mobileSubPanelActiveId = null;
+            }
+        }
+    }
+</script>

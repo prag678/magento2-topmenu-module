@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Magediary_TopMenu::css/custom.min.css"/>
+    </head>
+    <referenceBlock name="topmenu_mobile">
+        <action method="setTemplate">
+            <argument name="template" xsi:type="string">Magediary_TopMenu::html/header/menu/mobile.phtml</argument>
+        </action>
+    </referenceBlock>
+
+    <referenceBlock name="topmenu_desktop">
+        <action method="setTemplate">
+            <argument name="template" xsi:type="string">Magediary_TopMenu::html/header/menu/desktop.phtml</argument>
+        </action>
+    </referenceBlock>
+
+</page>
